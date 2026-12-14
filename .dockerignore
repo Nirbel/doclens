@@ -13,3 +13,4 @@ data/
 web/test-results/
 web/playwright-report/
 .DS_Store
+video/

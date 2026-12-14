@@ -6,6 +6,14 @@ Upload PDFs, ask questions in English or Hebrew, and get answers where every cla
 quote that was checked against the document and is highlighted on the page. If the documents do
 not contain the answer, DocLens says so instead of guessing.
 
+![DocLens answering questions about the sample manual: a cited answer, the quote highlighted on the page, an answer read from a drawing, the search Inspector, a question it declines, and the Hebrew interface](docs/media/demo.gif)
+
+A real run on the sample manual, with indexing shown at 6x speed.
+**[Watch the 40-second tour](docs/media/doclens-what-it-does.mp4)** (narrated, with music).
+
+**Live instance:** <https://doclens.duckdns.org>. It is private and asks for a sign-in. To try DocLens
+yourself, follow [Quick start](#quick-start) and press **Try the example manual**.
+
 - **Quotes are checked, not trusted.** The model drafts an answer with a quote per claim; plain code
   then confirms each quote really appears in the cited passage and drops any that do not.
 - **Hybrid search on Qdrant.** Meaning (Gemini embeddings) and exact words (two sparse vectors) are
@@ -19,7 +27,33 @@ not contain the answer, DocLens says so instead of guessing.
 - **Measure it.** Run a JSON file of questions from the command line or the `/eval` page and get
   a JSON report.
 
-How it works, and why it is built this way: [ARCHITECTURE.md](ARCHITECTURE.md).
+## How it works
+
+[![Watch: the DocLens architecture, a narrated walk-through](docs/media/architecture-poster.jpg)](docs/media/doclens-how-it-works.mp4)
+
+**[Watch the architecture walk-through](docs/media/doclens-how-it-works.mp4)** (75 seconds, narrated, with captions): how each part works and why it was chosen.
+
+```mermaid
+flowchart LR
+    PDF[PDF] --> X["Read each page:<br/>text and pictures"]
+    X --> Q[("Qdrant<br/>passages and vectors")]
+    U[Question] --> H["Hybrid search:<br/>meaning, words, letters"]
+    Q --> H
+    H --> D["Model drafts claims,<br/>each with a quote"]
+    D --> V{"Is the quote<br/>really there?"}
+    V -- yes --> A["Answer, quote<br/>highlighted on the page"]
+    V -- "no claim survives" --> N["Not found in<br/>your documents"]
+```
+
+| Part | Used for |
+|---|---|
+| Next.js, React | Web app, PDF viewer with highlights |
+| FastAPI (Python, async) | Ingest, retrieval, answering and the quote check, with no LangChain |
+| Qdrant | One dense and two sparse vectors per passage, fused in one query |
+| Gemini | Embeddings, and reading pictures first |
+| Groq, then Gemini, then OpenRouter | Drafting answers |
+
+Every part, and why it is built this way: [ARCHITECTURE.md](ARCHITECTURE.md).
 
 ## Quick start
 
@@ -56,49 +90,6 @@ docker compose up -d --build   # web app on :3000, API on :8000
 Your documents, vectors and chats are kept in `./data`. Set `API_PORT` or `WEB_PORT` if the default
 ports are taken.
 
-### On a server
-
-1. Get the project onto the server. Either clone it there (`git clone <repository url> doclens`;
-   a private repository needs a read-only deploy key), or copy it from your computer, which leaves
-   out secrets, `data/` and build folders:
-
-   ```bash
-   rsync -av --exclude-from=.dockerignore ./ user@server:doclens/
-   ```
-
-2. On the server, in `doclens/`, create `.env.local` with your keys, and set `AUTH_EMAIL` and
-   `AUTH_PASSWORD`. Without them anyone who can reach the server can read your documents and spend
-   your quotas. Put a value that contains `$` in single quotes, or Compose drops part of it.
-3. Start it with the address you will type in the browser, its IP or its name. This needs Docker
-   Compose 2.24 or newer (use `docker-compose` if that is what the server has):
-
-   ```bash
-   PUBLIC_HOST=192.168.1.50 docker compose up -d --build
-   ```
-
-4. Open `http://192.168.1.50:3000`. Ports 3000 and 8000 must be reachable.
-
-`PUBLIC_HOST` is built into the web app and is the only origin the API accepts, so use the same
-address in the browser, and rebuild if it changes. This setup is plain HTTP: keep it on a home
-network or a VPN. A public address needs HTTPS in front of it, which is not set up here.
-To update, run `git pull` (or copy again) and then step 3 again. To stop: `docker compose down`.
-
-### Behind nginx, with a domain name
-
-For a server that already runs nginx. The site and the API share one address, and the two
-containers accept connections from the server itself only. Do steps 1 and 2 above, then:
-
-1. Put this in `.env` next to `docker-compose.yml`, and start with `docker compose up -d --build`:
-
-   ```bash
-   BIND_IP=127.0.0.1
-   PUBLIC_API_URL=/api
-   FORWARDED_ALLOW_IPS=*
-   ```
-
-2. Install [deploy/nginx.conf](deploy/nginx.conf) as described at its top.
-3. Point the domain at the server, then add HTTPS: `sudo certbot --nginx -d your.domain`.
-
 ## Try it with the sample
 
 Press **Try the example manual** on an empty chat. It loads
@@ -125,6 +116,20 @@ This is a smoke test, not a benchmark. The sample is only 12 passages, so findin
 the top 8 is easy, and every combination of search legs scores the same. To rebuild the PDF, run
 `uv run python -m scripts.make_sample` in `api/`.
 
+## Using it
+
+- **Ask:** type a question. Click a citation to open the PDF at the highlighted quote.
+- **Choose documents:** the chips above the chat switch individual documents on or off for a question.
+- **History:** every chat is saved in the sidebar. Delete one with the trash icon, start another with *New chat*.
+- **Evaluate:** on the `/eval` page, paste or upload a cases file. The same thing from the command line:
+
+  ```bash
+  cd api && uv run python -m scripts.run_eval ../eval/cases.example.json --out ../eval/report.json
+  ```
+
+  The format is in [eval/cases.example.json](eval/cases.example.json). Run the command with the server
+  stopped when using embedded Qdrant, which allows one process at a time.
+
 ## Configuration
 
 Settings are read from the environment, or from `.env.local` in the project root. The ones you are
@@ -149,19 +154,56 @@ likely to change (all of them are in [.env.example](.env.example) and `api/app/c
 | `MAX_UPLOAD_MB`, `MAX_PAGES`, `MAX_DOCS_PER_WORKSPACE` | `100`, `400`, `30` | Upload limits |
 | `EMBED_DAILY_TOKEN_CAP` | `2000000` | Uploads pause for the day once this many embedding tokens are used |
 
-## Using it
+## Deploy to a server
 
-- **Ask:** type a question. Click a citation to open the PDF at the highlighted quote.
-- **Choose documents:** the chips above the chat switch individual documents on or off for a question.
-- **History:** every chat is saved in the sidebar. Delete one with the trash icon, start another with *New chat*.
-- **Evaluate:** on the `/eval` page, paste or upload a cases file. The same thing from the command line:
+1. Get the project onto the server. Either clone it there (`git clone <repository url> doclens`),
+   or copy it from your computer, which leaves out secrets, `data/` and build folders:
 
-  ```bash
-  cd api && uv run python -m scripts.run_eval ../eval/cases.example.json --out ../eval/report.json
-  ```
+   ```bash
+   rsync -av --exclude-from=.dockerignore ./ user@server:doclens/
+   ```
 
-  The format is in [eval/cases.example.json](eval/cases.example.json). Run the command with the server
-  stopped when using embedded Qdrant, which allows one process at a time.
+2. On the server, in `doclens/`, create `.env.local` with your keys, and set `AUTH_EMAIL` and
+   `AUTH_PASSWORD`. Without them anyone who can reach the server can read your documents and spend
+   your quotas. Put a value that contains `$` in single quotes, or Compose drops part of it.
+
+Then pick one of the two. Both need Docker Compose 2.24 or newer (use `docker-compose` if that is
+what the server has).
+
+### With a domain name and HTTPS, behind nginx
+
+The site and the API share one address, and the two containers accept connections from the server
+itself only.
+
+1. Put this in `.env` next to `docker-compose.yml`. Keep the file: without it Compose falls back to
+   ports 3000 and 8000 and builds a `localhost` address into the web app.
+
+   ```bash
+   BIND_IP=127.0.0.1
+   PUBLIC_API_URL=/api
+   FORWARDED_ALLOW_IPS=*
+   ```
+
+   If 8000 or 3000 is taken on the server, add `API_PORT` and `WEB_PORT`.
+2. Start it: `docker compose up -d --build`.
+3. Install [deploy/nginx.conf](deploy/nginx.conf) as described at its top.
+4. Point the domain at the server, then add HTTPS: `sudo certbot --nginx -d your.domain`.
+
+### By IP address, on a home network or VPN
+
+Start it with the address you will type in the browser, then open that address on port 3000. Ports
+3000 and 8000 must be reachable.
+
+```bash
+PUBLIC_HOST=192.168.1.50 docker compose up -d --build
+```
+
+`PUBLIC_HOST` is built into the web app and is the only origin the API accepts, so use the same
+address in the browser, and rebuild if it changes. This is plain HTTP: do not expose it to the
+internet.
+
+To update either setup, run `git pull` (or copy again) and `docker compose up -d --build`. To stop:
+`docker compose down`.
 
 ## Tests
 
@@ -209,9 +251,9 @@ use the Chrome installed on your machine.
   your limits at <https://aistudio.google.com/rate-limit>. A key with billing enabled is much faster.
 - On Gemini's free tier Google may use submitted content to improve its products. For documents
   that must stay private, use a key with billing enabled.
-- The optional login is meant for a personal or demo deployment: the password is compared as plain
-  text from the environment and the cookie is not marked `Secure`. Put it behind HTTPS and treat it
-  as a lock on a private demo, not as a user system.
+- The optional login is meant for a personal or demo deployment: an email and password set in the
+  environment. The cookie is marked `Secure` over HTTPS. Treat it as a lock on a private demo,
+  not as a user system.
 - More in [ARCHITECTURE.md](ARCHITECTURE.md#known-limits).
 
 ## License
@@ -225,3 +267,5 @@ use the Chrome installed on your machine.
 | `api/` | FastAPI backend, its tests and scripts ([api/README.md](api/README.md)) |
 | `web/` | Next.js app and its tests ([web/README.md](web/README.md)) |
 | `eval/` | Evaluation questions for the sample manual |
+| `deploy/` | nginx site for a server with a domain name |
+| `docs/` | The demo GIF and the two videos used by this README |

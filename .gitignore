@@ -14,3 +14,6 @@ __pycache__/
 # Eval output and OS noise
 eval/report.json
 .DS_Store
+
+# video working files; the finished videos are in docs/media
+/video/
