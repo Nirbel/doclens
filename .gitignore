@@ -17,3 +17,6 @@ eval/report.json
 
 # video working files; the finished videos are in docs/media
 /video/
+
+# evaluation reports written by scripts.run_eval
+report*.json

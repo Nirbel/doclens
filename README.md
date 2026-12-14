@@ -1,274 +1,198 @@
-# DocLens
+# DocLens - Question Answering over PDFs with Hybrid Search and Quote Checking
 
-**Ask any PDF, with receipts.**
+## Overview
 
-Upload PDFs, ask questions in English or Hebrew, and get answers where every claim comes with a
-quote that was checked against the document and is highlighted on the page. If the documents do
-not contain the answer, DocLens says so instead of guessing.
+This project answers questions about PDF documents, in English or Hebrew. You upload a PDF, such as
+a manual, ask a question, and get an answer made of claims, each with a quote from the document and
+the page it is on. The goal is an answer you can check: a quote that cannot be found in the document
+is dropped, and when nothing is left DocLens says it did not find the answer. The passages and their
+vectors are stored in a Qdrant database, and your files and chats stay in a local folder.
+
+- Click a quote to see it highlighted on the PDF page.
+- Ask in Hebrew about an English document.
+- Choose which documents a question searches, and come back to old chats.
+- See the steps behind each answer, and test it on your own questions.
 
 ![DocLens answering questions about the sample manual: a cited answer, the quote highlighted on the page, an answer read from a drawing, the search Inspector, a question it declines, and the Hebrew interface](docs/media/demo.gif)
 
-A real run on the sample manual, with indexing shown at 6x speed.
-
-**40-second tour** (narrated, with music):
+A real run on the sample manual, with indexing shown at 6x speed. A 40-second tour with narration:
 
 https://github.com/user-attachments/assets/596a4507-1e74-4716-99c8-6251198e36b3
 
-**Live instance:** <https://doclens.duckdns.org>. It is private and asks for a sign-in. To try DocLens
-yourself, follow [Quick start](#quick-start) and press **Try the example manual**.
+The live instance at <https://doclens.duckdns.org> is private and asks for a sign-in. To try DocLens,
+run it yourself with the [setup instructions](#setup-instructions).
 
-- **Quotes are checked, not trusted.** The model drafts an answer with a quote per claim; plain code
-  then confirms each quote really appears in the cited passage and drops any that do not.
-- **Hybrid search on Qdrant.** Meaning (Gemini embeddings) and exact words (two sparse vectors) are
-  searched together and fused, with filters per library and per document.
-- **English and Hebrew**, including a Hebrew question that finds an English passage, and a
-  right-to-left interface.
-- **Your library is kept.** Documents, their search index and your chats stay on disk until you
-  delete them, so you can come back and ask later.
-- **See how an answer was made.** Each answer shows its confidence, the steps that ran and how long
-  they took, and an Inspector with what the search returned.
-- **Measure it.** Run a JSON file of questions from the command line or the `/eval` page and get
-  a JSON report.
+## Project Stages
 
-## How it works
+```mermaid
+graph TD
+    A[Read the PDF: page text, and a description of each drawing] --> B[Split into short passages, each inside one page]
+    B --> C[Index each passage in Qdrant: a vector and keyword weights]
+    C --> D[Search both ways and merge the results]
+    D --> E[The model reads whole pages and writes claims with quotes]
+    E --> F[Check every quote and highlight it on the page]
+```
 
-**Architecture walk-through** (75 seconds, narrated, with captions): how each part works and why it was chosen.
+## How It Works
+
+A question can match a passage in two ways. The passage can mean the same thing in other words, or
+it can use the same words. A vector search finds the first kind, and it also works between Hebrew
+and English. A keyword search (BM25) finds the second: names, part numbers, exact terms. DocLens
+runs both and merges the two by rank, because their scores are on different scales. This is called
+hybrid search.
+
+1. **Reading the PDF**
+   - pdfium extracts the text page by page.
+   - A vision model describes the drawings, so they can be searched like any other text.
+2. **Splitting into passages**
+   - Passages are short, overlap a little, and never cross a page.
+   - Small passages make the search precise, and every quote belongs to one page.
+3. **Indexing**
+   - Each passage gets a Gemini embedding and BM25 weights, on words and on letter trigrams.
+   - Both are stored in Qdrant, which runs inside the API by default, so there is no extra server.
+4. **Searching**
+   - A question runs both searches, and the results are merged by rank.
+5. **Answering**
+   - The model reads the whole pages of the best matches and returns claims with quotes.
+   - If one provider is busy, the next one answers: Groq, then Gemini, then OpenRouter.
+6. **Checking the quotes**
+   - Plain code looks for every quote in the document. Numbers and negations must match exactly.
+   - The quote is highlighted on the PDF page.
+
+The same steps as a 75-second narrated walk-through:
 
 https://github.com/user-attachments/assets/f1168ee7-b1ab-4164-865b-ea72fde384b9
 
-```mermaid
-flowchart LR
-    PDF[PDF] --> X["Read each page:<br/>text and pictures"]
-    X --> Q[("Qdrant<br/>passages and vectors")]
-    U[Question] --> H["Hybrid search:<br/>meaning, words, letters"]
-    Q --> H
-    H --> D["Model drafts claims,<br/>each with a quote"]
-    D --> V{"Is the quote<br/>really there?"}
-    V -- yes --> A["Answer, quote<br/>highlighted on the page"]
-    V -- "no claim survives" --> N["Not found in<br/>your documents"]
-```
+Why each part is built this way: [ARCHITECTURE.md](ARCHITECTURE.md).
 
-| Part | Used for |
-|---|---|
-| Next.js, React | Web app, PDF viewer with highlights |
-| FastAPI (Python, async) | Ingest, retrieval, answering and the quote check, with no LangChain |
-| Qdrant | One dense and two sparse vectors per passage, fused in one query |
-| Gemini | Embeddings, and reading pictures first |
-| Groq, then Gemini, then OpenRouter | Drafting answers |
-
-Every part, and why it is built this way: [ARCHITECTURE.md](ARCHITECTURE.md).
-
-## Quick start
-
-You need Python 3.12+ with [uv](https://docs.astral.sh/uv/), Node 22+ with
-[pnpm](https://pnpm.io/), and two free API keys:
-
-- **Gemini**, for embeddings: <https://aistudio.google.com/apikey>
-- **Groq**, for the chat model and as the second picture reader: <https://console.groq.com/keys>. The Gemini key above also answers as the backup when Groq is rate-limited.
+## Project Structure
 
 ```bash
-cp .env.example .env.local     # then fill in GEMINI_API_KEY and GROQ_API_KEY
-(cd api && uv sync)            # Python dependencies
-(cd web && pnpm install)       # web dependencies
-./run.sh                       # API on :8000, web app on :3000
+.
+├── api/                     # FastAPI backend (Python)
+│   ├── app/
+│   │   ├── main.py          # builds the services and mounts the routes
+│   │   ├── routes.py        # HTTP routes
+│   │   ├── auth.py          # optional sign-in from the settings
+│   │   ├── ingest.py        # PDF to pages to passages
+│   │   ├── vision.py        # describes drawings and photos with a vision model
+│   │   ├── embed.py         # Gemini embeddings
+│   │   ├── sparse.py        # word and letter-trigram vectors
+│   │   ├── vectordb.py      # everything that talks to Qdrant
+│   │   ├── retrieve.py      # finds the passages for a question
+│   │   ├── llm.py           # chat models, tried in order
+│   │   ├── answer.py        # retrieve, draft, verify, locate
+│   │   ├── verify.py        # checks that a quote is in the document
+│   │   ├── locate.py        # turns a quote into rectangles on the page
+│   │   └── evaluate.py      # measures retrieval and answers
+│   ├── scripts/             # service check, evaluation runner, sample maker
+│   └── tests/               # pytest, no API keys needed
+├── web/                     # Next.js app
+│   ├── src/                 # pages, components and client logic
+│   └── e2e/                 # Playwright tests against a fake server
+├── eval/                    # questions for the sample manual
+├── deploy/                  # nginx site for a server with a domain
+├── docs/                    # configuration, deployment, limits and demo media
+├── docker-compose.yml       # API and web containers
+├── run.sh                   # starts both locally
+└── verify.sh                # runs every check
 ```
 
-Open <http://localhost:3000>, upload a PDF and ask a question.
+## Prerequisites
 
-Check that the keys work before you start:
+- Python 3.12+ with [uv](https://docs.astral.sh/uv/)
+- Node 22+ with [pnpm](https://pnpm.io/)
+- A free [Gemini API key](https://aistudio.google.com/apikey), for embeddings
+- A free [Groq API key](https://console.groq.com/keys), for the chat model
 
-```bash
-cd api && uv run python -m scripts.smoke_services
-```
+## Setup Instructions
 
-Port 8000 or 3000 already in use? `API_PORT=8010 WEB_PORT=3001 ./run.sh`.
+1. Clone the repository
 
-### With Docker
+   ```bash
+   git clone https://github.com/Nirbel/doclens.git
+   cd doclens
+   ```
 
-```bash
-cp .env.example .env.local     # keys, and AUTH_EMAIL / AUTH_PASSWORD
-docker compose up -d --build   # web app on :3000, API on :8000
-```
+2. Add your keys. Create `.env.local` from the example, then fill in `GEMINI_API_KEY` and
+   `GROQ_API_KEY`
 
-Your documents, vectors and chats are kept in `./data`. Set `API_PORT` or `WEB_PORT` if the default
-ports are taken.
+   ```bash
+   cp .env.example .env.local
+   ```
 
-## Try it with the sample
+3. Install the dependencies
 
-Press **Try the example manual** on an empty chat. It loads
-[a 10-page manual](web/public/samples/dc20-compressor-manual.pdf) for a compressor that does not
-exist and offers three questions. You can also ask, for example:
+   ```bash
+   (cd api && uv sync)
+   (cd web && pnpm install)
+   ```
+
+4. Start the API and the web app
+
+   ```bash
+   ./run.sh
+   ```
+
+5. Open <http://localhost:3000> and press **Try the example manual**, or upload your own PDF
+
+The example is a 10-page manual for a compressor that does not exist. Some questions to try:
 
 - *How often should the intake filter element be replaced?*
-- *Which letter marks the intake filter in the air circuit drawing?* The answer is only drawn, so
-  this uses picture reading.
+- *Which letter marks the intake filter in the air circuit drawing?* The answer is only in the drawing.
 - *How loud is the compressor?* The manual does not say, so DocLens should decline.
 
-Then load [eval/cases.example.json](eval/cases.example.json) on the `/eval` page: 20 questions, 6 of
-them unanswerable and 5 in Hebrew, against an English document. Measured in December 2026 with
-Gemini embeddings and Groq chat (Gemini as backup):
+With Docker instead: put the keys in `.env.local` and run `docker compose up -d --build`.
+
+## Notes
+
+- If port 8000 or 3000 is taken: `API_PORT=8010 WEB_PORT=3001 ./run.sh`.
+- Free tiers may use what you send, including page images, to train or improve models (Gemini's
+  does, and the free OpenRouter models require it). Use paid keys for private documents.
+- Scanned pages without text are skipped: there is no OCR.
+- A quote check shows that the quote exists, not that it answers the question. Open the cited page.
+- All settings are in [docs/CONFIGURATION.md](docs/CONFIGURATION.md), server setup in
+  [docs/DEPLOY.md](docs/DEPLOY.md), and the longer list of limits in [docs/LIMITS.md](docs/LIMITS.md).
+
+## Results
+
+Measured in December 2026 on [20 questions](eval/cases.example.json) about the sample manual, 6 of
+them unanswerable and 5 in Hebrew:
 
 | Measure | Result |
 |---|---|
 | Right page among the top 8 passages | 14 of 14 |
-| Right page ranked first | 13 of 14 (MRR 0.96) |
-| Answers citing the right page (`"mode": "full"`) | 14 of 14 |
-| Unanswerable questions declined (`"mode": "full"`) | 6 of 6 |
+| Right page ranked first | 13 of 14 |
+| Answers citing the right page | 14 of 14 |
+| Unanswerable questions declined | 6 of 6 |
 
-This is a smoke test, not a benchmark. The sample is only 12 passages, so finding the right one in
-the top 8 is easy, and every combination of search legs scores the same. To rebuild the PDF, run
-`uv run python -m scripts.make_sample` in `api/`.
-
-## Using it
-
-- **Ask:** type a question. Click a citation to open the PDF at the highlighted quote.
-- **Choose documents:** the chips above the chat switch individual documents on or off for a question.
-- **History:** every chat is saved in the sidebar. Delete one with the trash icon, start another with *New chat*.
-- **Evaluate:** on the `/eval` page, paste or upload a cases file. The same thing from the command line:
-
-  ```bash
-  cd api && uv run python -m scripts.run_eval ../eval/cases.example.json --out ../eval/report.json
-  ```
-
-  The format is in [eval/cases.example.json](eval/cases.example.json). Run the command with the server
-  stopped when using embedded Qdrant, which allows one process at a time.
-
-## Configuration
-
-Settings are read from the environment, or from `.env.local` in the project root. The ones you are
-likely to change (all of them are in [.env.example](.env.example) and `api/app/config.py`):
-
-| Variable | Default | Meaning |
-|---|---|---|
-| `GEMINI_API_KEY` | | Embeddings. Required to upload or ask |
-| `GROQ_API_KEY` | | Chat model. Required to ask |
-| `READ_PICTURES` | `true` | Read pages with drawings and photos with a vision model at upload |
-| `VISION_MODEL` | `gemini-3.1-flash-lite` | The first picture reader. Same Gemini key |
-| `GROQ_VISION_MODEL` | `qwen/qwen3.8-27b` | Second picture reader, used with `GROQ_API_KEY`. Empty switches it off |
-| `GROQ_VISION_RPM` | `2` | Picture pages started per minute on Groq. `0` turns pacing off |
-| `OPENROUTER_VISION_MODEL` | `nvidia/nemotron-3.5-super-vl:free` | Third picture reader, used with `OPENROUTER_API_KEY`. Empty switches it off |
-| `VISION_RPM` | `12` | Picture pages started per minute (the free limit is 15). `0` turns pacing off |
-| `VISION_MAX_PAGES` | `120` | Picture pages read per document; the rest are reported as unread |
-| `GEMINI_MODEL` | `gemini-3.1-flash-lite` | Backup chat model on the Gemini key, tried when Groq fails or is rate-limited. A thinking model such as `gemini-3.5-flash` can run out of tokens thinking and return no answer |
-| `OPENROUTER_API_KEY` | | Optional third chat provider and picture reader. Its free models need "free model training" allowed in your OpenRouter privacy settings, so passages and page images sent to it may be used for training |
-| `AUTH_EMAIL`, `AUTH_PASSWORD` | | Set both to require a login. Leave blank for none |
-| `QDRANT_URL`, `QDRANT_API_KEY` | | Use a Qdrant server. Blank stores vectors in `data/qdrant` |
-| `DOC_TTL_MINUTES` | `0` | `0` keeps documents until deleted; a number expires them after that long |
-| `MAX_UPLOAD_MB`, `MAX_PAGES`, `MAX_DOCS_PER_WORKSPACE` | `100`, `400`, `30` | Upload limits |
-| `EMBED_DAILY_TOKEN_CAP` | `2000000` | Uploads pause for the day once this many embedding tokens are used |
-
-## Deploy to a server
-
-1. Get the project onto the server. Either clone it there (`git clone <repository url> doclens`),
-   or copy it from your computer, which leaves out secrets, `data/` and build folders:
-
-   ```bash
-   rsync -av --exclude-from=.dockerignore ./ user@server:doclens/
-   ```
-
-2. On the server, in `doclens/`, create `.env.local` with your keys, and set `AUTH_EMAIL` and
-   `AUTH_PASSWORD`. Without them anyone who can reach the server can read your documents and spend
-   your quotas. Put a value that contains `$` in single quotes, or Compose drops part of it.
-
-Then pick one of the two. Both need Docker Compose 2.24 or newer (use `docker-compose` if that is
-what the server has).
-
-### With a domain name and HTTPS, behind nginx
-
-The site and the API share one address, and the two containers accept connections from the server
-itself only.
-
-1. Put this in `.env` next to `docker-compose.yml`. Keep the file: without it Compose falls back to
-   ports 3000 and 8000 and builds a `localhost` address into the web app.
-
-   ```bash
-   BIND_IP=127.0.0.1
-   PUBLIC_API_URL=/api
-   FORWARDED_ALLOW_IPS=*
-   ```
-
-   If 8000 or 3000 is taken on the server, add `API_PORT` and `WEB_PORT`.
-2. Start it: `docker compose up -d --build`.
-3. Install [deploy/nginx.conf](deploy/nginx.conf) as described at its top.
-4. Point the domain at the server, then add HTTPS: `sudo certbot --nginx -d your.domain`.
-
-### By IP address, on a home network or VPN
-
-Start it with the address you will type in the browser, then open that address on port 3000. Ports
-3000 and 8000 must be reachable.
+The sample is only 12 passages, so this shows that the system works, not how good it is on large
+documents. To run it, load the example manual first, then use the `/eval` page, or stop the server
+and run:
 
 ```bash
-PUBLIC_HOST=192.168.1.50 docker compose up -d --build
+cd api && uv run python -m scripts.run_eval ../eval/cases.example.json --out ../eval/report.json
 ```
 
-`PUBLIC_HOST` is built into the web app and is the only origin the API accepts, so use the same
-address in the browser, and rebuild if it changes. This is plain HTTP: do not expose it to the
-internet.
+`./verify.sh` runs the lint, type checks and tests.
 
-To update either setup, run `git pull` (or copy again) and `docker compose up -d --build`. To stop:
-`docker compose down`.
+## Future Work
 
-## Tests
+- OCR for scanned pages.
+- Sign-up for visitors, with limits per user.
+- Measure on larger documents.
+- Highlights on rotated pages.
+- Connect Langfuse tracing.
 
-```bash
-./verify.sh
-```
+## Credits
 
-Runs lint, type checks, the API tests, the web unit tests and the end-to-end tests. None of them
-need API keys: they use a fake embedder, an in-memory Qdrant and a fake server. The end-to-end tests
-use the Chrome installed on your machine.
-
-## Limits and privacy
-
-- Scanned pages (images without text) are skipped: there is no OCR.
-- Pages with drawings, diagrams or photos are read by a vision model at upload, and what it saw is
-  indexed as text. Such an answer is tagged "from a picture" and has no highlight, and the model can
-  misread a drawing, so open the cited page. Turn it off with `READ_PICTURES=false`. Documents
-  uploaded before this existed need uploading again. See the note below.
-
-> **Note: how pictures are read.** Each page that holds a picture is rendered to an image and sent
-> to a vision model. If the first model cannot read it (quota spent, outage, rejected request), the
-> next one is asked, so a free quota running out does not leave the rest of a document unread. A
-> model that keeps refusing for its limits is skipped for 10 minutes. A backup runs only if its key
-> is set.
->
-> | Order | Model | Free limit | Who gets the page image |
-> |---|---|---|---|
-> | 1 | Gemini `gemini-3.1-flash-lite` | 15 requests a minute, plus a daily limit | Google |
-> | 2 | Groq `qwen/qwen3.8-27b` | 8,000 tokens a minute and 200,000 a day: about 2 pages a minute, 50 to 70 a day | Groq |
-> | 3 | OpenRouter `nvidia/nemotron-3.5-super-vl:free` | about 50 requests a day without bought credits | OpenRouter and NVIDIA |
->
-> With Gemini alone, 100 picture pages add about 8 minutes to indexing. Free tiers may use what you
-> send to train or improve models (Gemini's does, and the OpenRouter free model requires it), so for
-> private documents use paid keys or turn picture reading off. Limits were checked in December 2026.
-
-- A quote check proves the quote exists, not that it answers the question. Tables lose their columns
-  in text, so DocLens shows the model whole pages and follows quoted "see ..." pointers, but you
-  should still open the cited page.
-- Groq's free tier allows 8,000 tokens a minute for the default model. A question that hits the
-  limit is answered by the Gemini backup straight away, so its text goes to Google as well; on a
-  free Gemini key Google may use it to improve its products (see `.env.example`).
-- **Large PDFs index slowly on Gemini's free tier.** It rate-limits (HTTP 429) after about 100
-  passages a minute; DocLens waits as long as Google asks and carries on, and the progress bar keeps
-  moving. In testing a 160-page document took about 3 minutes. A daily limit applies as well: see
-  your limits at <https://aistudio.google.com/rate-limit>. A key with billing enabled is much faster.
-- On Gemini's free tier Google may use submitted content to improve its products. For documents
-  that must stay private, use a key with billing enabled.
-- The optional login is meant for a personal or demo deployment: an email and password set in the
-  environment. The cookie is marked `Secure` over HTTPS. Treat it as a lock on a private demo,
-  not as a user system.
-- More in [ARCHITECTURE.md](ARCHITECTURE.md#known-limits).
+- [Qdrant](https://qdrant.tech/), [FastAPI](https://fastapi.tiangolo.com/),
+  [PDFium](https://github.com/pypdfium2-team/pypdfium2) and [RapidFuzz](https://github.com/rapidfuzz/RapidFuzz)
+- [Next.js](https://nextjs.org/), [react-pdf](https://github.com/wojtekmaj/react-pdf),
+  [Tailwind CSS](https://tailwindcss.com/), [shadcn/ui](https://ui.shadcn.com/) and [Lucide](https://lucide.dev/)
+- Models from [Google](https://ai.google.dev/), [Groq](https://groq.com/) and [OpenRouter](https://openrouter.ai/)
+- Video narration voice: [Kokoro](https://huggingface.co/hexgrad/Kokoro-82M)
 
 ## License
 
 [MIT](LICENSE)
-
-## Project layout
-
-| Folder | Contents |
-|---|---|
-| `api/` | FastAPI backend, its tests and scripts ([api/README.md](api/README.md)) |
-| `web/` | Next.js app and its tests ([web/README.md](web/README.md)) |
-| `eval/` | Evaluation questions for the sample manual |
-| `deploy/` | nginx site for a server with a domain name |
-| `docs/` | The demo GIF and the two videos used by this README |
