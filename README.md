@@ -9,7 +9,10 @@ not contain the answer, DocLens says so instead of guessing.
 ![DocLens answering questions about the sample manual: a cited answer, the quote highlighted on the page, an answer read from a drawing, the search Inspector, a question it declines, and the Hebrew interface](docs/media/demo.gif)
 
 A real run on the sample manual, with indexing shown at 6x speed.
-**[Watch the 40-second tour](docs/media/doclens-what-it-does.mp4)** (narrated, with music).
+
+**40-second tour** (narrated, with music):
+
+https://github.com/user-attachments/assets/596a4507-1e74-4716-99c8-6251198e36b3
 
 **Live instance:** <https://doclens.duckdns.org>. It is private and asks for a sign-in. To try DocLens
 yourself, follow [Quick start](#quick-start) and press **Try the example manual**.
@@ -29,9 +32,9 @@ yourself, follow [Quick start](#quick-start) and press **Try the example manual*
 
 ## How it works
 
-[![Watch: the DocLens architecture, a narrated walk-through](docs/media/architecture-poster.jpg)](docs/media/doclens-how-it-works.mp4)
+**Architecture walk-through** (75 seconds, narrated, with captions): how each part works and why it was chosen.
 
-**[Watch the architecture walk-through](docs/media/doclens-how-it-works.mp4)** (75 seconds, narrated, with captions): how each part works and why it was chosen.
+https://github.com/user-attachments/assets/f1168ee7-b1ab-4164-865b-ea72fde384b9
 
 ```mermaid
 flowchart LR
