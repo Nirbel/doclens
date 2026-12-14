@@ -7,6 +7,7 @@ that quotes the first sentence of the top passage. Set FAKE_LLM_DELAY=5 to make 
 is how a client disconnect in the middle of an answer is tested.
 
 Sign-in uses a throwaway local account (below). Set FAKE_AUTH_PASSWORD= (empty) to turn it off.
+Guest mode is on, so the sign-in page also offers the example manual.
 """
 
 import asyncio
@@ -43,8 +44,9 @@ async def fake_chat(request: httpx.Request) -> httpx.Response:
     if not match:  # a rewrite call, or no sources
         reply = {"question": "stub"}
     else:
-        first_sentence = re.split(r"(?<=[.!?])\s", match.group(1).strip())[0]
-        claim = {"text": "From the top passage.", "source": 1, "quote": first_sentence}
+        sentences = re.split(r"(?<=[.!?])\s", match.group(1).strip())
+        quote = next((s for s in sentences if len(s) >= 30), sentences[0])  # not a heading's "1."
+        claim = {"text": "From the top passage.", "source": 1, "quote": quote}
         reply = {"answerable": True, "claims": [claim]}
     return httpx.Response(200, json={"choices": [{"message": {"content": json.dumps(reply)}}]})
 
@@ -54,6 +56,7 @@ _settings = Settings(
     _env_file=None,
     data_dir=_data,
     doc_ttl_minutes=60,
+    guest_mode=True,
     auth_email=os.environ.get("FAKE_AUTH_EMAIL", "dev@doclens.test"),
     auth_password=os.environ.get("FAKE_AUTH_PASSWORD", "dev-only-password"),
 )

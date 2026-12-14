@@ -9,6 +9,7 @@ export function Composer() {
   const t = useT();
   const docs = useStore((s) => s.docs);
   const busy = useStore((s) => s.busy);
+  const guest = useStore((s) => s.me?.guest);
   const { ask, stop } = useStore.getState();
   const [text, setText] = useState("");
 
@@ -18,7 +19,7 @@ export function Composer() {
   );
   const hint = anyReady
     ? t("placeholder")
-    : indexing
+    : indexing || guest
       ? t("waitIndexing")
       : t("needDocs");
 

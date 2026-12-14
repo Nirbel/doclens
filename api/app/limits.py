@@ -8,7 +8,7 @@ Questions are never refused: embedding one costs a few dozen tokens.
 import json
 import os
 import time
-from collections import defaultdict
+from collections import Counter, defaultdict
 from collections.abc import Callable
 from datetime import UTC, datetime
 from pathlib import Path
@@ -68,6 +68,36 @@ class TokenBudget:
     @property
     def cap(self) -> int:
         return self._cap
+
+
+class GuestQuota:
+    """Questions guests may ask per UTC day: a few per visitor, and a ceiling for all together.
+
+    The total is saved to disk, so a restart cannot reset it. The per-visitor counts stay in
+    memory, so no visitor's address is ever stored.
+    """
+
+    def __init__(
+        self, path: Path, per_visitor: int, total: int, today: Callable[[], str] = utc_today
+    ) -> None:
+        self._total = TokenBudget(path, total, today)  # a saved daily counter, here of questions
+        self._per_visitor = per_visitor
+        self._today = today
+        self._date = today()
+        self._asked: Counter[str] = Counter()
+
+    def take(self, visitor: str) -> bool:
+        """True if this visitor may ask one more question today, which is then counted."""
+        if self._date != self._today():
+            self._date, self._asked = self._today(), Counter()
+        if self._asked[visitor] >= self._per_visitor:
+            return False
+        try:
+            self._total.charge_ingest(1)
+        except BudgetExceeded:
+            return False
+        self._asked[visitor] += 1
+        return True
 
 
 class RateLimiter:

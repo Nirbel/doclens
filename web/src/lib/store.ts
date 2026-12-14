@@ -82,6 +82,7 @@ export const useStore = create<State>((set, get) => {
 
   /** Finished turns are saved after every answer, so a reload or another device finds them. */
   const persist = async (chatId: string) => {
+    if (get().me?.guest) return; // a guest's chat lives only in this page
     const saved = get().turns.filter(
       (t) => t.status === "done" || t.status === "abstain",
     );
@@ -111,7 +112,10 @@ export const useStore = create<State>((set, get) => {
         const me = await api.me();
         set({ me, lang: savedLang() });
         applyLang(get().lang);
-        await Promise.all([refreshChats(), get().refreshDocs()]);
+        await Promise.all([
+          me.guest ? undefined : refreshChats(),
+          get().refreshDocs(),
+        ]);
         return true;
       } catch (error) {
         if (error instanceof ApiError && error.status === 401) return false;
@@ -249,7 +253,16 @@ export const useStore = create<State>((set, get) => {
         if (controller.signal.aborted) {
           set((s) => ({ turns: s.turns.filter((t) => t.id !== turn.id) }));
         } else {
-          update((t) => applyEvent(t, "error", { message: failure(error) }));
+          // The server sends a code for the guests' daily cap, so it can be said in Hebrew too.
+          const message = failure(error);
+          update((t) =>
+            applyEvent(t, "error", {
+              message:
+                message === "guest_limit"
+                  ? translate(get().lang, "guestLimit")
+                  : message,
+            }),
+          );
         }
       } finally {
         if (running === controller) running = null;

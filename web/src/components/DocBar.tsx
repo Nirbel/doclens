@@ -10,6 +10,7 @@ export function DocBar() {
   const t = useT();
   const docs = useStore((s) => s.docs);
   const off = useStore((s) => s.off);
+  const guest = useStore((s) => s.me?.guest);
   const { toggleDoc, removeDoc } = useStore.getState();
 
   return (
@@ -27,7 +28,8 @@ export function DocBar() {
             <li
               key={doc.doc_id}
               className={cn(
-                "flex items-center gap-1.5 rounded-full border py-1 ps-3 pe-1 text-sm",
+                "flex items-center gap-1.5 rounded-full border py-1 ps-3 text-sm",
+                guest ? "pe-3" : "pe-1",
                 active
                   ? "border-accent-text/60 bg-card"
                   : "border-border text-muted-foreground",
@@ -63,14 +65,16 @@ export function DocBar() {
                       : t("pagesCount", { n: doc.pages })}
                 </span>
               </button>
-              <button
-                type="button"
-                aria-label={t("removeDoc", { name: doc.name })}
-                onClick={() => void removeDoc(doc.doc_id)}
-                className="rounded-full p-1 hover:bg-background hover:text-destructive"
-              >
-                <X className="size-3.5" aria-hidden />
-              </button>
+              {!guest && (
+                <button
+                  type="button"
+                  aria-label={t("removeDoc", { name: doc.name })}
+                  onClick={() => void removeDoc(doc.doc_id)}
+                  className="rounded-full p-1 hover:bg-background hover:text-destructive"
+                >
+                  <X className="size-3.5" aria-hidden />
+                </button>
+              )}
             </li>
           );
         })}

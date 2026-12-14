@@ -11,19 +11,20 @@ import time
 from collections.abc import Callable
 from dataclasses import dataclass, replace
 from itertools import batched
+from pathlib import Path
 
 from qdrant_client import AsyncQdrantClient
 
 from app.answer import AnswerEngine
 from app.chats import ChatStore
-from app.config import Settings
-from app.docs import DocStore
+from app.config import PROJECT_ROOT, Settings
+from app.docs import DocStore, new_doc_id
 from app.embed import Embedder, EmbeddingError, GeminiEmbedder, estimate_tokens
 from app.ingest import IngestError, build_chunks, extract_document
 from app.isolated import IsolatedCrash, IsolatedTimeout, run_isolated_async
-from app.limits import BudgetExceeded, RateLimiter, ReplayCache, TokenBudget
+from app.limits import BudgetExceeded, GuestQuota, RateLimiter, ReplayCache, TokenBudget
 from app.llm import GEMINI_OPENAI_URL, ChatChain, Provider, providers_from_settings
-from app.models import DocMeta, DocStatus, PageText
+from app.models import GUEST_WORKSPACE, DocMeta, DocStatus, PageText
 from app.retrieve import Retriever
 from app.tracing import NoopTracer, Tracer
 from app.vectordb import VectorStore, collection_name
@@ -37,6 +38,7 @@ from app.vision import (
 
 log = logging.getLogger("doclens")
 EMBED_SLICE = 64  # passages per progress step (two Gemini batches)
+SAMPLE_PDF = PROJECT_ROOT / "web/public/samples/dc20-compressor-manual.pdf"
 
 
 class ServicesUnavailable(RuntimeError):
@@ -60,6 +62,7 @@ class Services:
     replay: ReplayCache
     chats: ChatStore
     vision: PictureReader | None  # None: pictures are not read
+    guest_quota: GuestQuota
 
 
 def make_services(
@@ -95,6 +98,11 @@ def make_services(
         replay=ReplayCache(),
         chats=ChatStore(settings.data_dir / "chats"),
         vision=vision,
+        guest_quota=GuestQuota(
+            settings.data_dir / "guests.json",
+            settings.guest_daily_per_visitor,
+            settings.guest_daily_total,
+        ),
     )
 
 
@@ -283,6 +291,24 @@ async def ingest_document(services: Services, doc_id: str) -> None:
     except Exception:
         log.exception("unexpected ingest failure for %s", doc_id)
         _fail(services, meta, "Something went wrong while indexing this document.")
+
+
+async def ensure_sample(services: Services, pdf: Path = SAMPLE_PDF) -> None:
+    """Index the example manual into the guest library, once. A failed copy is tried again."""
+    for meta in services.docs.all():
+        if meta.workspace_id == GUEST_WORKSPACE:
+            if meta.status != "failed":
+                return
+            await services.store.delete_doc(meta.doc_id)
+            services.docs.delete(meta.doc_id)
+    meta = DocMeta(
+        doc_id=new_doc_id(),
+        workspace_id=GUEST_WORKSPACE,
+        name=SAMPLE_PDF.name,  # the web app looks for this name to offer its example questions
+        created_at=time.time(),
+    )
+    services.docs.create(meta, pdf.read_bytes())
+    await ingest_document(services, meta.doc_id)
 
 
 def _fail(services: Services, meta: DocMeta, message: str) -> None:

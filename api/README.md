@@ -45,14 +45,17 @@ Read the modules in the order a question travels through them.
 | `GET /similar` | Passages similar to a given passage |
 | `GET /chats`, `GET/PUT/DELETE /chats/{id}` | Saved chat history |
 | `POST /eval/run` | Run a cases file (streams progress, ends with the report) |
-| `POST /auth/login`, `POST /auth/logout`, `GET /auth/me` | Session cookie |
+| `POST /auth/login`, `POST /auth/guest`, `POST /auth/logout`, `GET /auth/me` | Session cookie |
 
 ## Login
 
 Set `AUTH_EMAIL` and `AUTH_PASSWORD` and every route except `/health` and `/auth/*` answers 401
 without the session cookie. Leave either blank and the API is open, which is what development and
-the tests use. The password is compared as plain text from the environment and the cookie is not
-`Secure` (marked `shortcut:` in `app/auth.py`): fine on localhost, not for a public host without HTTPS.
+the tests use. The password is compared as plain text from the environment (marked `shortcut:` in
+`app/auth.py`), and the cookie is `Secure` when the visitor came over HTTPS.
+
+With `GUEST_MODE=true`, `POST /auth/guest` gives a guest session. It opens only the routes in
+`GUEST_ROUTES` (403 elsewhere), always on the guest library, with a daily cap on `POST /chat`.
 
 ## Commands
 

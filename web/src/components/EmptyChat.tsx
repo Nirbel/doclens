@@ -19,11 +19,12 @@ function Example() {
   const sample = useStore((s) => s.docs.find((d) => d.name === SAMPLE_NAME));
   const loadExample = useStore((s) => s.loadExample);
   const ask = useStore((s) => s.ask);
+  const guest = useStore((s) => s.me?.guest);
   const [loading, setLoading] = useState(false);
 
   if (!loaded) return null;
   if (!sample)
-    return (
+    return guest ? null : (
       <Button
         variant="ghost"
         disabled={loading}
@@ -58,8 +59,9 @@ function Example() {
 export function EmptyChat() {
   const t = useT();
   const hasDocs = useStore((s) => s.docs.length > 0);
+  const guest = useStore((s) => s.me?.guest);
   const steps = [
-    { icon: FileUp, text: t("step1") },
+    ...(guest ? [] : [{ icon: FileUp, text: t("step1") }]),
     { icon: MessageSquare, text: t("step2") },
     { icon: Quote, text: t("step3") },
   ];
@@ -68,8 +70,9 @@ export function EmptyChat() {
       <div>
         <h1 className="text-3xl font-semibold text-balance">{t("tagline")}</h1>
         <p className="mt-2 text-muted-foreground">{t("taglineSub")}</p>
+        {guest && <p className="mt-2 text-sm">{t("guestIntro")}</p>}
       </div>
-      {!hasDocs && (
+      {!hasDocs && !guest && (
         <DropZone>
           <div className="flex w-full flex-col items-center gap-3 rounded-2xl border border-dashed border-border-strong bg-card px-10 py-8">
             <p className="font-medium">{t("dropTitle")}</p>

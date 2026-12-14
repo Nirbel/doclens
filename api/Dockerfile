@@ -11,6 +11,8 @@ RUN uv sync --frozen --no-dev
 
 COPY api/app ./app
 COPY api/scripts ./scripts
+# The example manual, which guest mode indexes at startup.
+COPY web/public/samples /app/web/public/samples
 
 ENV PATH="/app/api/.venv/bin:$PATH"
 EXPOSE 8000

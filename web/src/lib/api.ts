@@ -60,6 +60,7 @@ const json = (body: unknown): RequestInit => ({
 export interface Me {
   auth: boolean;
   email?: string;
+  guest?: boolean; // the example manual only, a few questions a day
 }
 
 export const api = {
@@ -71,6 +72,10 @@ export const api = {
         ...json({ email, password }),
       })
     ).json(),
+  guest: async (): Promise<Me> =>
+    (await call("/auth/guest", { method: "POST" })).json(),
+  health: async (): Promise<{ guest?: "on" | "off" }> =>
+    (await call("/health")).json(),
   logout: async (): Promise<void> =>
     void (await call("/auth/logout", { method: "POST" })),
 

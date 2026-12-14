@@ -1,3 +1,5 @@
+<p align="center"><img src="docs/media/logo.png" alt="DocLens logo" width="96"></p>
+
 # DocLens - Question Answering over PDFs with Hybrid Search and Quote Checking
 
 ## Overview
@@ -19,8 +21,9 @@ A real run on the sample manual, with indexing shown at 6x speed. A 40-second to
 
 https://github.com/user-attachments/assets/596a4507-1e74-4716-99c8-6251198e36b3
 
-The live instance at <https://doclens.duckdns.org> is private and asks for a sign-in. To try DocLens,
-run it yourself with the [setup instructions](#setup-instructions).
+Try it at <https://doclens.duckdns.org>: press **Try it as a guest** to ask about the example manual,
+a few questions a day. For your own PDFs, run it yourself with the
+[setup instructions](#setup-instructions).
 
 ## Project Stages
 
@@ -179,7 +182,6 @@ cd api && uv run python -m scripts.run_eval ../eval/cases.example.json --out ../
 ## Future Work
 
 - OCR for scanned pages.
-- Sign-up for visitors, with limits per user.
 - Measure on larger documents.
 - Highlights on rotated pages.
 - Connect Langfuse tracing.

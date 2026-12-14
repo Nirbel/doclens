@@ -32,6 +32,12 @@ class Settings(BaseSettings):
     auth_password: str = ""
     session_days: int = 7
 
+    # Guest mode: visitors may ask about the example manual without signing in, a few questions a
+    # day. It needs a login to be set; without one everyone is the owner anyway.
+    guest_mode: bool = False
+    guest_daily_per_visitor: int = 10
+    guest_daily_total: int = 100  # all visitors together, so a day's cost has a ceiling
+
     collection_prefix: str = "dev_"
     uploads: Literal["public", "off"] = "public"
 
@@ -108,6 +114,10 @@ class Settings(BaseSettings):
     @property
     def auth_enabled(self) -> bool:
         return bool(self.auth_email.strip() and self.auth_password)
+
+    @property
+    def guest_enabled(self) -> bool:
+        return self.guest_mode and self.auth_enabled
 
     @property
     def vectordb_mode(self) -> Literal["server", "embedded"]:

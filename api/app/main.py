@@ -17,6 +17,7 @@ from app.services import (
     Services,
     ServicesUnavailable,
     build_services,
+    ensure_sample,
     fail_interrupted,
     sweep_forever,
 )
@@ -40,12 +41,19 @@ def create_app(services: Services | None = None) -> FastAPI:
             await app.state.services.store.ensure_collection()  # idempotent
             await fail_interrupted(app.state.services)
             sweeper = asyncio.create_task(sweep_forever(app.state.services))
+            if app.state.services.settings.guest_enabled:  # in the background: startup stays fast
+                app.state.tasks.add(asyncio.create_task(ensure_sample(app.state.services)))
         yield
         if sweeper:
             sweeper.cancel()
 
     settings = services.settings if services else get_settings()
-    app = FastAPI(title="DocLens API", lifespan=lifespan)
+    # With a login set this is a deployment others can reach, so the API reference is not served.
+    app = FastAPI(
+        title="DocLens API",
+        lifespan=lifespan,
+        openapi_url=None if settings.auth_enabled else "/openapi.json",  # /docs and /redoc too
+    )
     app.state.services = services
     app.state.settings = settings  # login and CORS read this, so they work without services
     app.state.login_limiter = RateLimiter(per_minute=10, burst=5)
@@ -72,6 +80,7 @@ def create_app(services: Services | None = None) -> FastAPI:
             "status": "ok" if live else "degraded",
             "uploads": settings.uploads,
             "auth": "on" if settings.auth_enabled else "off",
+            "guest": "on" if settings.guest_enabled else "off",
             "missing": {
                 "embeddings": settings.missing_for_embeddings(),
                 "chat": settings.missing_for_chat(),

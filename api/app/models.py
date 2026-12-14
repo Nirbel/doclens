@@ -7,6 +7,8 @@ from pydantic import BaseModel, Field, field_validator
 DocStatus = Literal["queued", "extracting", "embedding", "ready", "failed"]
 PUBLIC_WORKSPACE = "public"
 OWNER_WORKSPACE = "00000000-0000-0000-0000-000000000001"  # the web app's library
+# Holds the example manual for visitors. Not "public", which every search includes.
+GUEST_WORKSPACE = "guest"
 
 
 class PageText(BaseModel):

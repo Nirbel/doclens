@@ -38,3 +38,16 @@
   environment. The cookie is marked `Secure` over HTTPS. Treat it as a lock on a private demo,
   not as a user system.
 - More in [ARCHITECTURE.md](../ARCHITECTURE.md#known-limits).
+
+## Guests
+
+With `GUEST_MODE=true` anyone can ask about the example manual, and only that. A guest cannot
+upload, delete, open your documents or saved chats, or run the evaluation: every route that is not
+on the short list in `api/app/auth.py` answers 403.
+
+- A guest's questions go to the same providers as yours and use your quota, up to
+  `GUEST_DAILY_TOTAL` a day. A question that fails still counts.
+- A guest can get the model to write unrelated text next to a real quote: the check covers the
+  quote, not the wording of the claim.
+- The count per address is kept in memory, so a restart resets it. The daily total is saved.
+- Guest chats are not stored on the server.

@@ -14,6 +14,8 @@ export function UploadButton({
   const t = useT();
   const upload = useStore((s) => s.upload);
   const input = useRef<HTMLInputElement>(null);
+  const guest = useStore((s) => s.me?.guest);
+  if (guest) return null;
   return (
     <>
       <input

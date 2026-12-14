@@ -14,6 +14,7 @@ export default function LoginPage() {
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [guestOn, setGuestOn] = useState(false);
 
   useEffect(() => {
     const lang = savedLang();
@@ -24,7 +25,23 @@ export default function LoginPage() {
       () => router.replace("/"),
       () => undefined,
     );
+    void api.health().then(
+      (health) => setGuestOn(health.guest === "on"),
+      () => undefined,
+    );
   }, [router]);
+
+  const enterAsGuest = async () => {
+    setBusy(true);
+    setError(null);
+    try {
+      await api.guest();
+      router.replace("/");
+    } catch {
+      setError(t("serverUnreachable"));
+      setBusy(false);
+    }
+  };
 
   const submit = async (event: React.FormEvent) => {
     event.preventDefault();
@@ -91,6 +108,21 @@ export default function LoginPage() {
         <Button type="submit" size="lg" className="w-full" disabled={busy}>
           {busy ? t("signingIn") : t("signIn")}
         </Button>
+        {guestOn && (
+          <div className="space-y-2 border-t pt-4 text-center">
+            <Button
+              type="button"
+              variant="outline"
+              size="lg"
+              className="w-full"
+              disabled={busy}
+              onClick={() => void enterAsGuest()}
+            >
+              {t("tryGuest")}
+            </Button>
+            <p className="text-sm text-muted-foreground">{t("guestHint")}</p>
+          </div>
+        )}
       </form>
     </main>
   );

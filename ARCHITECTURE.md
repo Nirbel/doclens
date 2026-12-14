@@ -209,6 +209,7 @@ data/
   qdrant/                         the vector index (embedded mode)
   chats/<id>.json                 one file per saved chat
   tokens.json                     today's embedding-token count
+  guests.json                     today's count of guest questions
 ```
 
 A Qdrant point holds:
@@ -249,6 +250,7 @@ English and Hebrew are supported; other scripts pass through unchanged.
 | Prompt injection | Passages are marked as data in the prompt; claims are only shown if their quote is really in the document |
 | Secrets | API keys are read by the server only; `/health` lists which are missing, never their values |
 | Login | Optional. Email and password from the environment, a signed `httpOnly` cookie, rate-limited attempts |
+| Guests | Optional. A short allow-list of routes, so a new route starts closed; their own library with only the example manual, whatever the browser sends; a daily cap per address and in total |
 
 ## Evaluation
 

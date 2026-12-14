@@ -5,6 +5,8 @@ every route here. The library then belongs to the workspace in `X-Workspace`, a 
 browser keeps; `?w=` is accepted as well, for places a browser cannot set headers. With no id
 given, the caller is the one owner (with a login set or not). The id is a bearer token for a
 private library, not authentication: anyone holding it can read that library.
+
+A guest (guest mode, see `auth.py`) gets no say in this: always the guest library.
 """
 
 import asyncio
@@ -25,7 +27,15 @@ from app.evaluate import CasesFile, run_eval
 from app.ingest import IngestError, validate_pdf_header
 from app.isolated import IsolatedCrash, IsolatedTimeout
 from app.locate import locate_spans_async
-from app.models import OWNER_WORKSPACE, PUBLIC_WORKSPACE, ChatRequest, DocMeta, Rect, Scope
+from app.models import (
+    GUEST_WORKSPACE,
+    OWNER_WORKSPACE,
+    PUBLIC_WORKSPACE,
+    ChatRequest,
+    DocMeta,
+    Rect,
+    Scope,
+)
 from app.services import Services, ingest_document
 
 router = APIRouter()
@@ -47,6 +57,8 @@ def get_workspace(
     x_workspace: str | None = Header(default=None),
     w: str | None = Query(default=None),
 ) -> str:
+    if request.state.guest:
+        return GUEST_WORKSPACE
     workspace = x_workspace or w
     if not workspace:
         return OWNER_WORKSPACE  # the web app sends no id, with or without a login
@@ -55,12 +67,15 @@ def get_workspace(
     return workspace
 
 
+def client_ip(request: Request) -> str:
+    return request.client.host if request.client else "unknown"
+
+
 def throttle(services: Services, request: Request, workspace: str) -> None:
     """429 with Retry-After when this client or workspace is asking too often."""
-    ip = request.client.host if request.client else "unknown"
-    wait = max(
-        services.ip_limiter.retry_after(ip), services.workspace_limiter.retry_after(workspace)
-    )
+    wait = services.ip_limiter.retry_after(client_ip(request))
+    if not request.state.guest:  # all guests share one workspace: one must not stop the rest
+        wait = max(wait, services.workspace_limiter.retry_after(workspace))
     if wait > 0:
         raise HTTPException(
             429, "Too many requests.", headers={"Retry-After": str(math.ceil(wait))}
@@ -220,6 +235,11 @@ async def chat(
         workspace_id=workspace, doc_ids=body.doc_ids, page_min=body.page_min, page_max=body.page_max
     )
     key = f"{workspace}:{body.message_id}"
+    # A replayed answer costs nothing, so a retry does not use up a guest's question.
+    guest_asks = request.state.guest and services.replay.get(key) is None
+    if guest_asks and not services.guest_quota.take(client_ip(request)):
+        until_midnight_utc = 86400 - int(time.time()) % 86400
+        raise HTTPException(429, "guest_limit", headers={"Retry-After": str(until_midnight_utc)})
 
     async def stream() -> AsyncIterator[str]:
         replayed = services.replay.get(key)

@@ -39,6 +39,45 @@ test.describe("signed out", () => {
     await expect(page).toHaveURL("/");
   });
 
+  test("a guest asks about the example manual and can reach nothing else", async ({
+    page,
+  }) => {
+    await page.goto("/");
+    await expect(page).toHaveURL(/\/login/);
+    await expectAccessible(page);
+    await page.getByRole("button", { name: "Try it as a guest" }).click();
+    await expect(page).toHaveURL("/");
+
+    await page
+      .getByRole("button", {
+        name: "What must I do before any service work?",
+      })
+      .click();
+    await expect(page.getByText("From the top passage.")).toBeVisible();
+    await expect(page.getByRole("button", { name: "Add PDF" })).toHaveCount(0);
+    await expect(page.getByRole("button", { name: /^Remove / })).toHaveCount(0);
+    await expect(page.getByRole("link", { name: "Eval" })).toHaveCount(0);
+    await expectAccessible(page);
+    await page.getByRole("button", { name: "Open page" }).click();
+    await expect(page.getByText(/Page \d+ of 10/)).toBeVisible();
+
+    // The server refuses, whatever the browser sends.
+    expect((await page.request.get(`${API}/chats`)).status()).toBe(403);
+    const upload = await page.request.post(`${API}/documents`, {
+      multipart: {
+        files: {
+          name: "manual.pdf",
+          mimeType: "application/pdf",
+          buffer: Buffer.from("%PDF-1.4"),
+        },
+      },
+    });
+    expect(upload.status()).toBe(403);
+
+    await page.getByRole("button", { name: "Sign in" }).click();
+    await expect(page).toHaveURL(/\/login/);
+  });
+
   test("an unsigned visitor is sent to the sign-in page", async ({
     page,
     context,

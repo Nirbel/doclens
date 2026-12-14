@@ -11,6 +11,9 @@
    `AUTH_PASSWORD`. Without them anyone who can reach the server can read your documents and spend
    your quotas. Put a value that contains `$` in single quotes, or Compose drops part of it.
 
+To let visitors try it on the example manual without your login, add `GUEST_MODE=true` to
+`.env.local`. The manual is indexed once at startup; see [Guests](LIMITS.md#guests) first.
+
 Then pick one of the two. Both need Docker Compose 2.24 or newer (use `docker-compose` if that is
 what the server has).
 
