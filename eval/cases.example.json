@@ -1,0 +1,26 @@
+{
+  "name": "DC-20 sample manual (upload samples/dc20-compressor-manual.pdf first)",
+  "mode": "retrieval",
+  "cases": [
+    {"id": "en-pressure", "question": "What is the maximum working pressure of the DC-20?", "language": "en", "expect": {"answerable": true, "doc": "dc20-compressor-manual.pdf", "pages": [1]}},
+    {"id": "en-before-service", "question": "What must I do before any service work?", "language": "en", "expect": {"answerable": true, "doc": "dc20-compressor-manual.pdf", "pages": [2]}},
+    {"id": "en-clearance", "question": "How much free space is needed between the compressor and a wall?", "language": "en", "expect": {"answerable": true, "doc": "dc20-compressor-manual.pdf", "pages": [3]}},
+    {"id": "en-picture-filter", "question": "Which letter marks the intake filter in the air circuit drawing?", "language": "en", "expect": {"answerable": true, "doc": "dc20-compressor-manual.pdf", "pages": [4]}},
+    {"id": "en-filter-interval", "question": "How often should the intake filter element be replaced?", "language": "en", "expect": {"answerable": true, "doc": "dc20-compressor-manual.pdf", "pages": [5]}},
+    {"id": "en-oil", "question": "Which oil should I use and how much does the crankcase hold?", "language": "en", "expect": {"answerable": true, "doc": "dc20-compressor-manual.pdf", "pages": [6]}},
+    {"id": "en-belt", "question": "How do I check and adjust the belt tension?", "language": "en", "expect": {"answerable": true, "doc": "dc20-compressor-manual.pdf", "pages": [7]}},
+    {"id": "en-no-start", "question": "The motor does not start. What should I check?", "language": "en", "expect": {"answerable": true, "doc": "dc20-compressor-manual.pdf", "pages": [8]}},
+    {"id": "en-picture-lamp", "question": "What does the yellow lamp on the control panel mean?", "language": "en", "expect": {"answerable": true, "doc": "dc20-compressor-manual.pdf", "pages": [9]}},
+    {"id": "en-warranty", "question": "How long is the warranty and what does it not cover?", "language": "en", "expect": {"answerable": true, "doc": "dc20-compressor-manual.pdf", "pages": [10]}},
+    {"id": "he-pressure", "question": "מה לחץ העבודה המרבי של המדחס?", "language": "he", "expect": {"answerable": true, "doc": "dc20-compressor-manual.pdf", "pages": [1]}},
+    {"id": "he-oil-interval", "question": "כל כמה שעות עבודה צריך להחליף שמן?", "language": "he", "expect": {"answerable": true, "doc": "dc20-compressor-manual.pdf", "pages": [5]}},
+    {"id": "he-slow", "question": "מה בודקים אם הלחץ עולה לאט?", "language": "he", "expect": {"answerable": true, "doc": "dc20-compressor-manual.pdf", "pages": [8]}},
+    {"id": "he-warranty", "question": "כמה זמן האחריות?", "language": "he", "expect": {"answerable": true, "doc": "dc20-compressor-manual.pdf", "pages": [10]}},
+    {"id": "none-capital", "question": "What is the capital of Australia?", "language": "en", "expect": {"answerable": false}},
+    {"id": "none-bread", "question": "How do I bake sourdough bread?", "language": "en", "expect": {"answerable": false}},
+    {"id": "none-he-worldcup", "question": "מי ניצח במונדיאל 2022?", "language": "he", "expect": {"answerable": false}},
+    {"id": "none-price", "question": "What does a replacement motor cost?", "language": "en", "expect": {"answerable": false}},
+    {"id": "none-noise", "question": "How loud is the compressor in decibels?", "language": "en", "expect": {"answerable": false}},
+    {"id": "none-paint", "question": "Which paint colour code is used on the tank?", "language": "en", "expect": {"answerable": false}}
+  ]
+}

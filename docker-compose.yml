@@ -1,0 +1,42 @@
+# docker compose up -d --build
+# Open http://localhost:3000. Keys are read from .env.local; your documents, vectors and chats
+# are kept in ./data, so they survive restarts and rebuilds.
+#
+# On a server, set PUBLIC_HOST to the address you type in the browser (its IP or name):
+#   PUBLIC_HOST=192.168.1.50 docker compose up -d --build
+# or put PUBLIC_HOST=... in a file called .env next to this one.
+#
+# Behind nginx with a domain name (deploy/nginx.conf), put this in .env instead:
+#   BIND_IP=127.0.0.1          only nginx on this machine can reach the two ports
+#   PUBLIC_API_URL=/api        the site and the API share one address
+#   FORWARDED_ALLOW_IPS=*      trust nginx for the visitor's address and https
+#
+# Port 8000 or 3000 taken? Set API_PORT / WEB_PORT, for example:  API_PORT=8010 docker compose up --build
+services:
+  api:
+    build:
+      context: .
+      dockerfile: api/Dockerfile
+    env_file:
+      - path: .env.local
+        required: false
+    environment:
+      WEB_ORIGIN: http://${PUBLIC_HOST:-localhost}:${WEB_PORT:-3000}
+      FORWARDED_ALLOW_IPS: ${FORWARDED_ALLOW_IPS:-127.0.0.1}
+    volumes:
+      - ./data:/app/data
+    ports:
+      - "${BIND_IP:-0.0.0.0}:${API_PORT:-8000}:8000"
+    restart: unless-stopped
+
+  web:
+    build:
+      context: .
+      dockerfile: web/Dockerfile
+      args:
+        NEXT_PUBLIC_API_URL: ${PUBLIC_API_URL:-http://${PUBLIC_HOST:-localhost}:${API_PORT:-8000}}
+    ports:
+      - "${BIND_IP:-0.0.0.0}:${WEB_PORT:-3000}:3000"
+    depends_on:
+      - api
+    restart: unless-stopped

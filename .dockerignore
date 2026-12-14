@@ -1,0 +1,15 @@
+# Keep secrets and local state out of every build context.
+.env.local
+.env.*.local
+data/
+.git/
+**/node_modules/
+**/.next/
+**/.venv/
+**/__pycache__/
+**/.mypy_cache/
+**/.ruff_cache/
+**/.pytest_cache/
+web/test-results/
+web/playwright-report/
+.DS_Store

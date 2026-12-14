@@ -1,0 +1,350 @@
+{
+  "name": "DC-20 sample manual (upload samples/dc20-compressor-manual.pdf first)",
+  "mode": "retrieval",
+  "metrics": {
+    "errors": 0,
+    "cases": 20,
+    "answerable": 14,
+    "unanswerable": 6,
+    "hit@8": 1.0,
+    "mrr": 0.964,
+    "dense_top_answerable_min": 0.6357958133303375,
+    "dense_top_unanswerable_max": 0.6781686535681286,
+    "abstain_recall": null,
+    "abstain_precision": null
+  },
+  "by_language": {
+    "en": {
+      "errors": 0,
+      "cases": 15,
+      "answerable": 10,
+      "unanswerable": 5,
+      "hit@8": 1.0,
+      "mrr": 1.0,
+      "dense_top_answerable_min": 0.6829553862479271,
+      "dense_top_unanswerable_max": 0.6781686535681286,
+      "abstain_recall": null,
+      "abstain_precision": null
+    },
+    "he": {
+      "errors": 0,
+      "cases": 5,
+      "answerable": 4,
+      "unanswerable": 1,
+      "hit@8": 1.0,
+      "mrr": 0.875,
+      "dense_top_answerable_min": 0.6357958133303375,
+      "dense_top_unanswerable_max": 0.4916297149076232,
+      "abstain_recall": null,
+      "abstain_precision": null
+    }
+  },
+  "cases": [
+    {
+      "id": "en-pressure",
+      "language": "en",
+      "answerable": true,
+      "rank": 1,
+      "dense_top": 0.7402050518734014,
+      "abstained": null,
+      "cited_correctly": null,
+      "errored": false
+    },
+    {
+      "id": "en-before-service",
+      "language": "en",
+      "answerable": true,
+      "rank": 1,
+      "dense_top": 0.6829553862479271,
+      "abstained": null,
+      "cited_correctly": null,
+      "errored": false
+    },
+    {
+      "id": "en-clearance",
+      "language": "en",
+      "answerable": true,
+      "rank": 1,
+      "dense_top": 0.7400596345728231,
+      "abstained": null,
+      "cited_correctly": null,
+      "errored": false
+    },
+    {
+      "id": "en-picture-filter",
+      "language": "en",
+      "answerable": true,
+      "rank": 1,
+      "dense_top": 0.7944046517695721,
+      "abstained": null,
+      "cited_correctly": null,
+      "errored": false
+    },
+    {
+      "id": "en-filter-interval",
+      "language": "en",
+      "answerable": true,
+      "rank": 1,
+      "dense_top": 0.7156009811472095,
+      "abstained": null,
+      "cited_correctly": null,
+      "errored": false
+    },
+    {
+      "id": "en-oil",
+      "language": "en",
+      "answerable": true,
+      "rank": 1,
+      "dense_top": 0.6928116464973272,
+      "abstained": null,
+      "cited_correctly": null,
+      "errored": false
+    },
+    {
+      "id": "en-belt",
+      "language": "en",
+      "answerable": true,
+      "rank": 1,
+      "dense_top": 0.7272494203076023,
+      "abstained": null,
+      "cited_correctly": null,
+      "errored": false
+    },
+    {
+      "id": "en-no-start",
+      "language": "en",
+      "answerable": true,
+      "rank": 1,
+      "dense_top": 0.6870658513747845,
+      "abstained": null,
+      "cited_correctly": null,
+      "errored": false
+    },
+    {
+      "id": "en-picture-lamp",
+      "language": "en",
+      "answerable": true,
+      "rank": 1,
+      "dense_top": 0.750675316862961,
+      "abstained": null,
+      "cited_correctly": null,
+      "errored": false
+    },
+    {
+      "id": "en-warranty",
+      "language": "en",
+      "answerable": true,
+      "rank": 1,
+      "dense_top": 0.6839765599760608,
+      "abstained": null,
+      "cited_correctly": null,
+      "errored": false
+    },
+    {
+      "id": "he-pressure",
+      "language": "he",
+      "answerable": true,
+      "rank": 2,
+      "dense_top": 0.6836905782716726,
+      "abstained": null,
+      "cited_correctly": null,
+      "errored": false
+    },
+    {
+      "id": "he-oil-interval",
+      "language": "he",
+      "answerable": true,
+      "rank": 1,
+      "dense_top": 0.7122798210732261,
+      "abstained": null,
+      "cited_correctly": null,
+      "errored": false
+    },
+    {
+      "id": "he-slow",
+      "language": "he",
+      "answerable": true,
+      "rank": 1,
+      "dense_top": 0.6357958133303375,
+      "abstained": null,
+      "cited_correctly": null,
+      "errored": false
+    },
+    {
+      "id": "he-warranty",
+      "language": "he",
+      "answerable": true,
+      "rank": 1,
+      "dense_top": 0.6766076774558465,
+      "abstained": null,
+      "cited_correctly": null,
+      "errored": false
+    },
+    {
+      "id": "none-capital",
+      "language": "en",
+      "answerable": false,
+      "rank": null,
+      "dense_top": 0.49377561016449023,
+      "abstained": null,
+      "cited_correctly": null,
+      "errored": false
+    },
+    {
+      "id": "none-bread",
+      "language": "en",
+      "answerable": false,
+      "rank": null,
+      "dense_top": 0.5455887188549752,
+      "abstained": null,
+      "cited_correctly": null,
+      "errored": false
+    },
+    {
+      "id": "none-he-worldcup",
+      "language": "he",
+      "answerable": false,
+      "rank": null,
+      "dense_top": 0.4916297149076232,
+      "abstained": null,
+      "cited_correctly": null,
+      "errored": false
+    },
+    {
+      "id": "none-price",
+      "language": "en",
+      "answerable": false,
+      "rank": null,
+      "dense_top": 0.6035124064793418,
+      "abstained": null,
+      "cited_correctly": null,
+      "errored": false
+    },
+    {
+      "id": "none-noise",
+      "language": "en",
+      "answerable": false,
+      "rank": null,
+      "dense_top": 0.6781686535681286,
+      "abstained": null,
+      "cited_correctly": null,
+      "errored": false
+    },
+    {
+      "id": "none-paint",
+      "language": "en",
+      "answerable": false,
+      "rank": null,
+      "dense_top": 0.5813817459484555,
+      "abstained": null,
+      "cited_correctly": null,
+      "errored": false
+    }
+  ],
+  "ablation": {
+    "dense": {
+      "en": {
+        "errors": 0,
+        "cases": 15,
+        "answerable": 10,
+        "unanswerable": 5,
+        "hit@8": 1.0,
+        "mrr": 1.0,
+        "dense_top_answerable_min": 0.6829553862479271,
+        "dense_top_unanswerable_max": 0.6781686535681286,
+        "abstain_recall": null,
+        "abstain_precision": null
+      },
+      "he": {
+        "errors": 0,
+        "cases": 5,
+        "answerable": 4,
+        "unanswerable": 1,
+        "hit@8": 1.0,
+        "mrr": 0.875,
+        "dense_top_answerable_min": 0.6357958133303375,
+        "dense_top_unanswerable_max": 0.4916297149076232,
+        "abstain_recall": null,
+        "abstain_precision": null
+      }
+    },
+    "dense+words": {
+      "en": {
+        "errors": 0,
+        "cases": 15,
+        "answerable": 10,
+        "unanswerable": 5,
+        "hit@8": 1.0,
+        "mrr": 1.0,
+        "dense_top_answerable_min": 0.6829553862479271,
+        "dense_top_unanswerable_max": 0.6781686535681286,
+        "abstain_recall": null,
+        "abstain_precision": null
+      },
+      "he": {
+        "errors": 0,
+        "cases": 5,
+        "answerable": 4,
+        "unanswerable": 1,
+        "hit@8": 1.0,
+        "mrr": 0.875,
+        "dense_top_answerable_min": 0.6357958133303375,
+        "dense_top_unanswerable_max": 0.4916297149076232,
+        "abstain_recall": null,
+        "abstain_precision": null
+      }
+    },
+    "dense+grams": {
+      "en": {
+        "errors": 0,
+        "cases": 15,
+        "answerable": 10,
+        "unanswerable": 5,
+        "hit@8": 1.0,
+        "mrr": 1.0,
+        "dense_top_answerable_min": 0.6829553862479271,
+        "dense_top_unanswerable_max": 0.6781686535681286,
+        "abstain_recall": null,
+        "abstain_precision": null
+      },
+      "he": {
+        "errors": 0,
+        "cases": 5,
+        "answerable": 4,
+        "unanswerable": 1,
+        "hit@8": 1.0,
+        "mrr": 0.875,
+        "dense_top_answerable_min": 0.6357958133303375,
+        "dense_top_unanswerable_max": 0.4916297149076232,
+        "abstain_recall": null,
+        "abstain_precision": null
+      }
+    },
+    "all": {
+      "en": {
+        "errors": 0,
+        "cases": 15,
+        "answerable": 10,
+        "unanswerable": 5,
+        "hit@8": 1.0,
+        "mrr": 1.0,
+        "dense_top_answerable_min": 0.6829553862479271,
+        "dense_top_unanswerable_max": 0.6781686535681286,
+        "abstain_recall": null,
+        "abstain_precision": null
+      },
+      "he": {
+        "errors": 0,
+        "cases": 5,
+        "answerable": 4,
+        "unanswerable": 1,
+        "hit@8": 1.0,
+        "mrr": 0.875,
+        "dense_top_answerable_min": 0.6357958133303375,
+        "dense_top_unanswerable_max": 0.4916297149076232,
+        "abstain_recall": null,
+        "abstain_precision": null
+      }
+    }
+  }
+}

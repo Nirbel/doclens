@@ -1,0 +1,16 @@
+# Secrets and everything the app stores for its owner
+.env
+.env.local
+.env.*.local
+data/
+
+# Python
+.venv/
+__pycache__/
+.mypy_cache/
+.ruff_cache/
+.pytest_cache/
+
+# Eval output and OS noise
+eval/report.json
+.DS_Store
