@@ -61,6 +61,74 @@ def test_invented_or_too_short_quotes_are_rejected() -> None:
     assert verify_quote("x" * 500, chunk, **kwargs) is None  # type: ignore[arg-type]
 
 
+SAFETY = (
+    "The safety valve opens at 11 bar. It is sealed at the factory and must not be adjusted. "
+    "Replace fuse F1 if the motor does not start."
+)
+STORE = "Store the unit at -20 degrees or warmer at all times."
+SEAL = "You don't need to replace the rubber seal of the pump every year."
+TAIL = "Keep this manual near the machine."
+
+
+@pytest.mark.parametrize(
+    ("page", "quote"),
+    [
+        (SAFETY, "The safety valve opens at 14 bar."),  # changed number
+        (SAFETY, "The safety valve opens at 1"),  # number cut short
+        (SAFETY, "Replace fuse F2 if the motor does not start."),  # changed part code
+        (SAFETY, "It is sealed at the factory and must be adjusted."),  # lost "not"
+        (
+            "You may adjust the lower screw while the pump is running.",
+            "You may not adjust the lower screw while the pump is running.",
+        ),
+        (STORE, "Store the unit at 20 degrees or warmer at all times."),  # lost minus sign
+        (SEAL, "You do need to replace the rubber seal of the pump every year."),
+        ("אין לפתוח את בית המסנן כאשר המערכת בלחץ", "יש לפתוח את בית המסנן כאשר המערכת בלחץ"),
+        (
+            "שסתום הניקוז נשאר סגור ולא נפתח בזמן שהמשאבה פועלת.",
+            "שסתום הניקוז נשאר סגור ונפתח בזמן שהמשאבה פועלת.",
+        ),
+        (
+            "המסנן אינו מיועד לניקוי חוזר ויש להחליף אותו בכל טיפול תקופתי.",
+            "המסנן מיועד לניקוי חוזר ויש להחליף אותו בכל טיפול תקופתי.",
+        ),
+        (
+            "לאחר ההפעלה אי אפשר לפתוח את המכסה הקדמי של המכשיר ללא כלי מתאים.",
+            "לאחר ההפעלה אפשר לפתוח את המכסה הקדמי של המכשיר ללא כלי מתאים.",
+        ),
+    ],
+)
+def test_a_quote_that_changes_a_number_or_a_negation_is_rejected(page: str, quote: str) -> None:
+    chunk = _chunk(f"{page} {TAIL}")
+    assert verify_quote(quote, chunk, fuzzy_threshold=90, min_chars=12) is None
+
+
+@pytest.mark.parametrize(
+    ("page", "quote"),
+    [
+        (SAFETY, "The safety valve opens at 11 bars."),
+        (SAFETY, "It is sealed at the factroy and must not be adjusted."),
+        (
+            "Change the oil after 1000 operating hours of the pump.",
+            "Change the oil after 1,000 operating hours of the pump.",
+        ),
+        (
+            "The safety valve opens at 11bar and is sealed at the factory.",
+            "The safety valve opens at 11 bar and is sealed at the factory.",
+        ),
+        (
+            "The pump cannot run dry for more than 30 seconds at any time.",
+            "The pump can not run dry for more than 30 seconds at any time.",
+        ),
+    ],
+)
+def test_extraction_noise_around_numbers_and_negations_is_still_accepted(
+    page: str, quote: str
+) -> None:
+    chunk = _chunk(f"{page} {TAIL}")
+    assert verify_quote(quote, chunk, fuzzy_threshold=90, min_chars=12) is not None
+
+
 async def test_pdf_to_highlight_rectangle(
     tmp_path: Path, store: VectorStore, embedder: FakeEmbedder
 ) -> None:

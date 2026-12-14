@@ -23,9 +23,11 @@ flowchart LR
     Q[("Qdrant<br/>vectors + text")]
     G[Gemini<br/>embeddings]
     L[Groq / Gemini / OpenRouter<br/>chat model]
+    V[Gemini / Groq / OpenRouter<br/>picture reading]
 
     UI -- "HTTP + SSE" --> R
     R --> ING --> G
+    ING --> V
     ING --> Q
     ING --> FS
     R --> RET --> G
@@ -42,6 +44,7 @@ flowchart LR
 | Qdrant | Stores every passage: its vectors, its text and where it came from | embedded in `data/qdrant`, or a server |
 | Gemini | Turns text into embedding vectors (`gemini-embedding-001`) | external |
 | Groq, Gemini, OpenRouter | The chat model that drafts answers (tried in order) | external |
+| Gemini, Groq, OpenRouter | Read pages with drawings and photos, at upload | external |
 | Files | The original PDFs, chat history, the daily token counter | `data/` |
 
 There is no LangChain or LlamaIndex. Each layer is a small module you can read in one sitting.
@@ -144,7 +147,8 @@ sequenceDiagram
    second model call, shown as "Section lookup" under *Tools used*.
 4. **Verify.** Mechanical, no model involved. The quote must appear in the passage it cites, after
    both are normalised the same way (case, smart quotes, line breaks, ligatures), or match at 90%
-   or more by edit distance. A claim whose quote cannot be found is dropped.
+   or more by edit distance. Either way, every number, part code and negation in the quote must be
+   the same as in the words of the page it matched. A claim whose quote fails is dropped.
 5. **Locate.** pdfium reports where every character sits on the page; characters on one line are
    merged into a rectangle, expressed as fractions of the page so the viewer can scale it.
 6. **Answer or abstain.** If at least one claim survives, the answer streams out. If none does, the
@@ -155,7 +159,8 @@ sequenceDiagram
 ### What "verified" means
 
 The check proves the quote exists in the document and says exactly where. It does **not** prove the
-quote supports the claim written next to it. The interface therefore says "quote found in the
+quote supports the claim written next to it. A quote cut short can also leave out what reverses
+it: "open the cover" is inside "do not open the cover". The interface therefore says "quote found in the
 document", never "claim verified", and leaves that last judgement to the reader, who can click
 through to the highlighted page.
 
@@ -312,8 +317,8 @@ components, Lucide icons, zustand for state, react-pdf for the viewer.
 - The rate limiter, replay cache and login limiter are in memory, so one process only.
 - Embedded Qdrant locks its folder: run one API process, and do not run the eval CLI while the
   server is up (the `/eval` page works).
-- The login compares a plain-text password from the environment and the cookie is not `Secure`,
-  which is fine on localhost and not enough for a public host.
+- The login is an email and password set in the environment, not a user system. The cookie is
+  `Secure` over HTTPS.
 - The abstain gate is off (see above), and Langfuse tracing is an interface that is not wired up yet.
 - On Gemini's free tier, Google may use submitted content to improve its products. Use a billing-enabled
   key for documents that must stay private.
